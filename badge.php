@@ -70,6 +70,10 @@ $PAGE->add_body_class('local-obf');
 
 $badge = empty($badgeid) ? null : obf_badge::get_instance($badgeid);
 
+if ($badge && !$badge->allowed_in_course($courseid)) {
+    throw new Exception(get_string('badgenotallowedbycategoryrules', 'local_obf'));
+}
+
 $content = '';
 $hasissuecapability = has_capability('local/obf:issuebadge', $context);
 

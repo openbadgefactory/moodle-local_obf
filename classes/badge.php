@@ -532,17 +532,39 @@ class obf_badge {
     }
 
     /**
+     * Check if the badge is allowed by the category rules in the course to avoid issuing disallowed badges.
+     *
+     * @param string $courseid
+     * @return boolean
+     */
+    public function allowed_in_course($courseid) {
+        if (!$courseid) {
+            return true;
+        }
+        $allowed = obf_badge::filter_by_category_rules(
+            [$this],
+            $courseid,
+            $this->get_client()
+        );
+        return !empty($allowed);
+    }
+
+    /**
      * Issues this badge to $recipients.
      *
      * @param string[] $recipients The email addresses of the recipients.
      * @param int $issuedon When the badge was issued, Unix timestamp.
      * @param string $email The email sent to user (template).
-     * @param string $criteriaaddendum The criterai addendum.
+     * @param string $criteriaaddendum The criteria addendum.
      */
     public function issue(array $recipients, $issuedon, $email, $criteriaaddendum = '', $items = null, $clientaliasid = null) {
 
         if (empty($this->id)) {
             throw new Exception('Invalid or missing badge id');
+        }
+
+        if (!$this->allowed_in_course($this->get_course_id())) {
+            throw new Exception(get_string('badgenotallowedbycategoryrules', 'local_obf'));
         }
 
         $course = $this->courseid;
