@@ -538,7 +538,8 @@ class obf_badge {
      * @return boolean
      */
     public function allowed_in_course($courseid) {
-        if (!$courseid) {
+        // No course context, no category rules to apply.
+        if (empty($courseid) || $courseid < 1) {
             return true;
         }
         $allowed = obf_badge::filter_by_category_rules(
@@ -563,10 +564,6 @@ class obf_badge {
             throw new Exception('Invalid or missing badge id');
         }
 
-        if (!$this->allowed_in_course($this->get_course_id())) {
-            throw new Exception(get_string('badgenotallowedbycategoryrules', 'local_obf'));
-        }
-
         $course = $this->courseid;
         $activity = null;
         if (!empty($items)) {
@@ -576,6 +573,17 @@ class obf_badge {
             }
         }
 
+        // Check category rules against the resolved course ids.
+        // Automatic issuing: every course in the awarding rule must be allowed.
+        // Manual issuing: the badge's own course.
+        $checkcourseids = !empty($items) ? 
+            array_unique(array_map(fn($item) => $item->get_courseid(), $items)) : 
+            [$course];
+        foreach ($checkcourseids as $checkcourseid) {
+            if (!$this->allowed_in_course($checkcourseid)) {
+                throw new Exception(get_string('badgenotallowedbycategoryrules', 'local_obf'));
+            }
+        }
 
         $this->get_client()->set_enable_raw_response(true);
         $this->get_client()->issue_badge($this, $recipients, $issuedon,
